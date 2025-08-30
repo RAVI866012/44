@@ -1,0 +1,457 @@
+{% extends "base.html" %}
+
+{% block title %}Sign to Text - SignBridge{% endblock %}
+
+{% block extra_css %}
+<style>
+    .camera-container {
+        position: relative;
+        max-width: 640px;
+        margin: 0 auto;
+    }
+    
+    .video-feed {
+        width: 100%;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    
+    .recognition-panel {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 2rem;
+        margin-top: 2rem;
+    }
+    
+    .prediction-display {
+        font-size: 2rem;
+        font-weight: bold;
+        text-align: center;
+        margin: 1rem 0;
+        min-height: 3rem;
+    }
+    
+    .confidence-bar {
+        height: 20px;
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 10px;
+        overflow: hidden;
+        margin: 1rem 0;
+    }
+    
+    .confidence-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #4CAF50, #8BC34A);
+        transition: width 0.3s ease;
+    }
+    
+    .controls {
+        text-align: center;
+        margin: 2rem 0;
+    }
+    
+    .status-indicator {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        margin-right: 8px;
+    }
+    
+    .status-connected { background-color: #4CAF50; }
+    .status-disconnected { background-color: #f44336; }
+    .status-processing { background-color: #ff9800; }
+    
+    .history-panel {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 1rem;
+        margin-top: 2rem;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+    
+    .history-item {
+        padding: 0.5rem;
+        border-bottom: 1px solid #dee2e6;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .history-item:last-child {
+        border-bottom: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Camera Feed Section -->
+            <div class="camera-container">
+                <h3 class="text-center mb-4">
+                    <i class="fas fa-camera"></i> Sign Language Recognition
+                </h3>
+                
+                <div class="text-center mb-3">
+                    <span class="status-indicator" id="connectionStatus"></span>
+                    <span id="statusText">Initializing...</span>
+                </div>
+                
+                <video id="videoFeed" class="video-feed" autoplay muted></video>
+                
+                <div class="controls">
+                    <button class="btn btn-primary btn-lg me-3" id="startCamera">
+                        <i class="fas fa-play"></i> Start Camera
+                    </button>
+                    <button class="btn btn-secondary btn-lg me-3" id="stopCamera" disabled>
+                        <i class="fas fa-stop"></i> Stop Camera
+                    </button>
+                    <button class="btn btn-success btn-lg" id="captureSign">
+                        <i class="fas fa-camera"></i> Capture Sign
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <!-- Recognition Results Panel -->
+            <div class="recognition-panel">
+                <h4 class="text-center mb-4">
+                    <i class="fas fa-magic"></i> Recognition Results
+                </h4>
+                
+                <div class="prediction-display" id="predictionDisplay">
+                    Ready to recognize signs...
+                </div>
+                
+                <div class="confidence-bar">
+                    <div class="confidence-fill" id="confidenceFill" style="width: 0%"></div>
+                </div>
+                
+                <div class="text-center">
+                    <small>Confidence: <span id="confidenceText">0%</span></small>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <button class="btn btn-light btn-sm me-2" id="clearResults">
+                        <i class="fas fa-eraser"></i> Clear
+                    </button>
+                    <button class="btn btn-light btn-sm" id="saveResult">
+                        <i class="fas fa-save"></i> Save
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Recognition History -->
+            <div class="history-panel">
+                <h5><i class="fas fa-history"></i> Recognition History</h5>
+                <div id="recognitionHistory">
+                    <p class="text-muted text-center">No recognitions yet</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Settings Panel -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-cog"></i> Recognition Settings</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <label for="confidenceThreshold" class="form-label">Confidence Threshold</label>
+                            <input type="range" class="form-range" id="confidenceThreshold" min="0" max="100" value="70">
+                            <small class="text-muted">Current: <span id="thresholdValue">70%</span></small>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="recognitionSpeed" class="form-label">Recognition Speed</label>
+                            <select class="form-select" id="recognitionSpeed">
+                                <option value="fast">Fast</option>
+                                <option value="normal" selected>Normal</option>
+                                <option value="slow">Slow (High Accuracy)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="languageSelect" class="form-label">Sign Language</label>
+                            <select class="form-select" id="languageSelect">
+                                <option value="asl">American Sign Language (ASL)</option>
+                                <option value="bsl">British Sign Language (BSL)</option>
+                                <option value="auslan">Australian Sign Language (Auslan)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="slowMotionDetection" checked>
+                                <label class="form-check-label" for="slowMotionDetection">
+                                    Slow Motion Detection
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="autoSave" checked>
+                                <label class="form-check-label" for="autoSave">
+                                    Auto-save Results
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let videoStream = null;
+let recognitionActive = false;
+let socket = null;
+let recognitionHistory = [];
+
+// Initialize when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    initializeSocket();
+    setupEventListeners();
+    updateStatus('disconnected', 'Ready to connect');
+});
+
+function initializeSocket() {
+    socket = io();
+    
+    socket.on('connect', function() {
+        updateStatus('connected', 'Connected to server');
+    });
+    
+    socket.on('disconnect', function() {
+        updateStatus('disconnected', 'Disconnected from server');
+    });
+    
+    socket.on('recognition_result', function(data) {
+        displayRecognitionResult(data.prediction, data.confidence);
+        addToHistory(data.prediction, data.confidence);
+    });
+    
+    socket.on('error', function(data) {
+        console.error('Socket error:', data.message);
+        updateStatus('disconnected', 'Error: ' + data.message);
+    });
+}
+
+function setupEventListeners() {
+    // Camera controls
+    document.getElementById('startCamera').addEventListener('click', startCamera);
+    document.getElementById('stopCamera').addEventListener('click', stopCamera);
+    document.getElementById('captureSign').addEventListener('click', captureSign);
+    
+    // Result controls
+    document.getElementById('clearResults').addEventListener('click', clearResults);
+    document.getElementById('saveResult').addEventListener('click', saveResult);
+    
+    // Settings
+    document.getElementById('confidenceThreshold').addEventListener('input', updateThreshold);
+    document.getElementById('recognitionSpeed').addEventListener('change', updateRecognitionSpeed);
+    
+    // Initialize models button
+    document.getElementById('initializeModels').addEventListener('click', initializeModels);
+}
+
+async function startCamera() {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+            video: { 
+                width: 640, 
+                height: 480,
+                facingMode: 'user'
+            } 
+        });
+        
+        const video = document.getElementById('videoFeed');
+        video.srcObject = stream;
+        videoStream = stream;
+        
+        document.getElementById('startCamera').disabled = true;
+        document.getElementById('stopCamera').disabled = false;
+        document.getElementById('captureSign').disabled = false;
+        
+        updateStatus('connected', 'Camera active');
+        
+        // Start recognition if socket is connected
+        if (socket && socket.connected) {
+            socket.emit('start_recognition');
+            recognitionActive = true;
+        }
+        
+    } catch (error) {
+        console.error('Error accessing camera:', error);
+        updateStatus('disconnected', 'Camera access denied');
+    }
+}
+
+function stopCamera() {
+    if (videoStream) {
+        videoStream.getTracks().forEach(track => track.stop());
+        videoStream = null;
+    }
+    
+    const video = document.getElementById('videoFeed');
+    video.srcObject = null;
+    
+    document.getElementById('startCamera').disabled = false;
+    document.getElementById('stopCamera').disabled = true;
+    document.getElementById('captureSign').disabled = true;
+    
+    if (recognitionActive && socket) {
+        socket.emit('stop_recognition');
+        recognitionActive = false;
+    }
+    
+    updateStatus('disconnected', 'Camera stopped');
+}
+
+function captureSign() {
+    if (!videoStream) return;
+    
+    const video = document.getElementById('videoFeed');
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0);
+    
+    const imageData = canvas.toDataURL('image/jpeg', 0.8);
+    
+    // Send to server for processing
+    if (socket && socket.connected) {
+        socket.emit('process_frame', { image: imageData });
+        updateStatus('processing', 'Processing sign...');
+    }
+}
+
+function displayRecognitionResult(prediction, confidence) {
+    const display = document.getElementById('predictionDisplay');
+    const confidenceFill = document.getElementById('confidenceFill');
+    const confidenceText = document.getElementById('confidenceText');
+    
+    display.textContent = prediction;
+    confidenceFill.style.width = confidence + '%';
+    confidenceText.textContent = confidence.toFixed(1) + '%';
+    
+    updateStatus('connected', 'Recognition complete');
+}
+
+function addToHistory(prediction, confidence) {
+    const history = document.getElementById('recognitionHistory');
+    const timestamp = new Date().toLocaleTimeString();
+    
+    recognitionHistory.unshift({
+        prediction: prediction,
+        confidence: confidence,
+        timestamp: timestamp
+    });
+    
+    // Keep only last 10 items
+    if (recognitionHistory.length > 10) {
+        recognitionHistory.pop();
+    }
+    
+    updateHistoryDisplay();
+}
+
+function updateHistoryDisplay() {
+    const history = document.getElementById('recognitionHistory');
+    
+    if (recognitionHistory.length === 0) {
+        history.innerHTML = '<p class="text-muted text-center">No recognitions yet</p>';
+        return;
+    }
+    
+    history.innerHTML = recognitionHistory.map(item => `
+        <div class="history-item">
+            <div>
+                <strong>${item.prediction}</strong>
+                <br><small class="text-muted">${item.timestamp}</small>
+            </div>
+            <div>
+                <span class="badge bg-success">${item.confidence.toFixed(1)}%</span>
+            </div>
+        </div>
+    `).join('');
+}
+
+function clearResults() {
+    document.getElementById('predictionDisplay').textContent = 'Ready to recognize signs...';
+    document.getElementById('confidenceFill').style.width = '0%';
+    document.getElementById('confidenceText').textContent = '0%';
+}
+
+function saveResult() {
+    const prediction = document.getElementById('predictionDisplay').textContent;
+    if (prediction !== 'Ready to recognize signs...') {
+        // Save to localStorage for now
+        const savedResults = JSON.parse(localStorage.getItem('savedResults') || '[]');
+        savedResults.push({
+            prediction: prediction,
+            timestamp: new Date().toISOString(),
+            confidence: parseFloat(document.getElementById('confidenceText').textContent)
+        });
+        localStorage.setItem('savedResults', JSON.stringify(savedResults));
+        
+        // Show success message
+        alert('Result saved successfully!');
+    }
+}
+
+function updateStatus(status, message) {
+    const statusIndicator = document.getElementById('connectionStatus');
+    const statusText = document.getElementById('statusText');
+    
+    statusIndicator.className = 'status-indicator status-' + status;
+    statusText.textContent = message;
+}
+
+function updateThreshold() {
+    const threshold = document.getElementById('confidenceThreshold').value;
+    document.getElementById('thresholdValue').textContent = threshold + '%';
+}
+
+function updateRecognitionSpeed() {
+    const speed = document.getElementById('recognitionSpeed').value;
+    console.log('Recognition speed changed to:', speed);
+}
+
+async function initializeModels() {
+    try {
+        updateStatus('processing', 'Initializing models...');
+        
+        const response = await fetch('/api/initialize-models', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            updateStatus('connected', 'Models initialized successfully');
+            alert('Models initialized successfully!');
+        } else {
+            updateStatus('disconnected', 'Failed to initialize models');
+            alert('Failed to initialize models: ' + data.message);
+        }
+    } catch (error) {
+        console.error('Error initializing models:', error);
+        updateStatus('disconnected', 'Error initializing models');
+        alert('Error initializing models: ' + error.message);
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}SignBridge - Sign Language Communication Platform{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section text-center py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8 mx-auto">
+                <h1 class="display-4 fw-bold text-primary mb-4">
+                    <i class="fas fa-hands"></i> SignBridge
+                </h1>
+                <p class="lead mb-4">
+                    Break down communication barriers with our advanced sign language recognition and synthesis platform.
+                    Connect with the deaf community through cutting-edge AI technology.
+                </p>
+                <div class="hero-buttons">
+                    <a href="{{ url_for('sign_to_text') }}" class="btn btn-primary btn-lg me-3">
+                        <i class="fas fa-camera"></i> Sign to Text
+                    </a>
+                    <a href="{{ url_for('text_to_sign') }}" class="btn btn-outline-primary btn-lg me-3">
+                        <i class="fas fa-user"></i> Text to Sign
+                    </a>
+                    <a href="{{ url_for('conversation') }}" class="btn btn-success btn-lg">
+                        <i class="fas fa-comments"></i> Start Conversation
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="features-section py-5 bg-light">
+    <div class="container">
+        <h2 class="text-center mb-5">Platform Features</h2>
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="feature-card text-center p-4 h-100">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-camera fa-3x text-primary"></i>
+                    </div>
+                    <h4>Real-time Sign Recognition</h4>
+                    <p>Advanced computer vision technology that recognizes sign language gestures in real-time, converting them to text with high accuracy.</p>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-check text-success"></i> Hand landmark detection</li>
+                        <li><i class="fas fa-check text-success"></i> Gesture classification</li>
+                        <li><i class="fas fa-check text-success"></i> Slow motion support</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="feature-card text-center p-4 h-100">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-user fa-3x text-primary"></i>
+                    </div>
+                    <h4>3D Avatar Synthesis</h4>
+                    <p>Convert text and speech into natural sign language animations using lifelike 3D avatars with accurate hand movements.</p>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-check text-success"></i> 3D avatar rendering</li>
+                        <li><i class="fas fa-check text-success"></i> Natural hand movements</li>
+                        <li><i class="fas fa-check text-success"></i> Facial expressions</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="feature-card text-center p-4 h-100">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-comments fa-3x text-primary"></i>
+                    </div>
+                    <h4>Two-way Communication</h4>
+                    <p>Enable seamless conversations between sign language users and non-signers through our integrated platform.</p>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-check text-success"></i> Real-time translation</li>
+                        <li><i class="fas fa-check text-success"></i> Conversation history</li>
+                        <li><i class="fas fa-check text-success"></i> Multi-language support</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works Section -->
+<section class="how-it-works py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">How It Works</h2>
+        <div class="row">
+            <div class="col-lg-6 mb-4">
+                <div class="step-card p-4">
+                    <div class="step-number">1</div>
+                    <h4>Sign to Text</h4>
+                    <p>Use your webcam to perform sign language gestures. Our AI system will:</p>
+                    <ul>
+                        <li>Detect hand landmarks using MediaPipe</li>
+                        <li>Extract features from hand positions</li>
+                        <li>Classify gestures using trained neural networks</li>
+                        <li>Convert to readable text in real-time</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-lg-6 mb-4">
+                <div class="step-card p-4">
+                    <div class="step-number">2</div>
+                    <h4>Text to Sign</h4>
+                    <p>Type or speak your message to see it converted to sign language:</p>
+                    <ul>
+                        <li>Input text or speech</li>
+                        <li>Process through sign language grammar</li>
+                        <li>Generate 3D avatar animations</li>
+                        <li>Display natural sign language movements</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Statistics Section -->
+<section class="stats-section py-5 bg-primary text-white">
+    <div class="container">
+        <div class="row text-center">
+            <div class="col-md-3 mb-3">
+                <div class="stat-item">
+                    <h3 class="display-4">95%</h3>
+                    <p>Recognition Accuracy</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-item">
+                    <h3 class="display-4">1000+</h3>
+                    <p>Sign Language Words</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-item">
+                    <h3 class="display-4">24/7</h3>
+                    <p>Available Support</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-item">
+                    <h3 class="display-4">50+</h3>
+                    <p>Countries Supported</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Call to Action -->
+<section class="cta-section py-5">
+    <div class="container text-center">
+        <h2 class="mb-4">Ready to Start Communicating?</h2>
+        <p class="lead mb-4">Join thousands of users who are already bridging communication gaps with SignBridge.</p>
+        <a href="{{ url_for('conversation') }}" class="btn btn-primary btn-lg">
+            <i class="fas fa-play"></i> Start Your First Conversation
+        </a>
+    </div>
+</section>
+{% endblock %}

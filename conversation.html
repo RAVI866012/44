@@ -1,0 +1,810 @@
+{% extends "base.html" %}
+
+{% block title %}Conversation - SignBridge{% endblock %}
+
+{% block extra_css %}
+<style>
+    .conversation-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        min-height: 500px;
+        position: relative;
+    }
+    
+    .conversation-area {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        padding: 2rem;
+        height: 400px;
+        overflow-y: auto;
+        margin-bottom: 1rem;
+    }
+    
+    .message {
+        margin-bottom: 1rem;
+        padding: 1rem;
+        border-radius: 10px;
+        max-width: 80%;
+        word-wrap: break-word;
+    }
+    
+    .message.user {
+        background: rgba(255, 255, 255, 0.9);
+        color: #333;
+        margin-left: auto;
+        text-align: right;
+    }
+    
+    .message.avatar {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        margin-right: auto;
+    }
+    
+    .message.sign {
+        background: rgba(76, 175, 80, 0.8);
+        color: white;
+        margin-right: auto;
+    }
+    
+    .message-time {
+        font-size: 0.8rem;
+        opacity: 0.7;
+        margin-top: 0.5rem;
+    }
+    
+    .input-area {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        padding: 1rem;
+    }
+    
+    .camera-feed {
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 10px;
+        padding: 1rem;
+        text-align: center;
+        margin-bottom: 1rem;
+    }
+    
+    .video-container {
+        position: relative;
+        max-width: 320px;
+        margin: 0 auto;
+    }
+    
+    .video-feed {
+        width: 100%;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+    
+    .recognition-overlay {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: rgba(0, 0, 0, 0.7);
+        color: white;
+        padding: 0.5rem;
+        border-radius: 5px;
+        font-size: 0.9rem;
+    }
+    
+    .controls-panel {
+        background: white;
+        border-radius: 10px;
+        padding: 1rem;
+        margin-top: 1rem;
+    }
+    
+    .status-indicator {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        margin-right: 5px;
+    }
+    
+    .status-connected { background-color: #4CAF50; }
+    .status-disconnected { background-color: #f44336; }
+    .status-processing { background-color: #ff9800; }
+    
+    .quick-actions {
+        background: white;
+        border-radius: 10px;
+        padding: 1rem;
+        margin-top: 1rem;
+    }
+    
+    .action-button {
+        margin: 0.25rem;
+        font-size: 0.9rem;
+    }
+    
+    .conversation-settings {
+        background: white;
+        border-radius: 10px;
+        padding: 1rem;
+        margin-top: 1rem;
+    }
+    
+    .setting-item {
+        margin-bottom: 1rem;
+    }
+    
+    .conversation-history {
+        background: white;
+        border-radius: 10px;
+        padding: 1rem;
+        margin-top: 1rem;
+        max-height: 200px;
+        overflow-y: auto;
+    }
+    
+    .history-item {
+        padding: 0.5rem;
+        border-bottom: 1px solid #dee2e6;
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    
+    .history-item:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .history-item:last-child {
+        border-bottom: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Main Conversation Area -->
+            <div class="conversation-container">
+                <h3 class="text-center text-white mb-4">
+                    <i class="fas fa-comments"></i> Sign Language Conversation
+                </h3>
+                
+                <div class="conversation-area" id="conversationArea">
+                    <div class="message avatar">
+                        <strong>Avatar:</strong> Hello! I'm ready to help you communicate. You can sign to me or type your message.
+                        <div class="message-time">Just now</div>
+                    </div>
+                </div>
+                
+                <div class="input-area">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="messageInput" 
+                                       placeholder="Type your message here..." maxlength="500">
+                                <button class="btn btn-primary" id="sendMessage">
+                                    <i class="fas fa-paper-plane"></i> Send
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <button class="btn btn-success w-100" id="voiceInput">
+                                <i class="fas fa-microphone"></i> Voice
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Camera Feed for Sign Recognition -->
+            <div class="camera-feed">
+                <h5 class="text-white mb-3">
+                    <i class="fas fa-camera"></i> Sign Recognition
+                </h5>
+                
+                <div class="video-container">
+                    <video id="videoFeed" class="video-feed" autoplay muted></video>
+                    <div class="recognition-overlay" id="recognitionOverlay">
+                        <span class="status-indicator" id="cameraStatus"></span>
+                        <span id="cameraStatusText">Camera off</span>
+                    </div>
+                </div>
+                
+                <div class="controls-panel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <button class="btn btn-primary btn-sm me-2" id="startCamera">
+                                <i class="fas fa-play"></i> Start Camera
+                            </button>
+                            <button class="btn btn-secondary btn-sm" id="stopCamera" disabled>
+                                <i class="fas fa-stop"></i> Stop Camera
+                            </button>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <button class="btn btn-info btn-sm" id="captureSign">
+                                <i class="fas fa-camera"></i> Capture Sign
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <!-- Quick Actions -->
+            <div class="quick-actions">
+                <h5><i class="fas fa-bolt"></i> Quick Actions</h5>
+                <div class="row">
+                    <div class="col-6">
+                        <button class="btn btn-outline-primary btn-sm action-button w-100" data-action="hello">
+                            Hello
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-outline-primary btn-sm action-button w-100" data-action="thank_you">
+                            Thank You
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-outline-primary btn-sm action-button w-100" data-action="how_are_you">
+                            How are you?
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-outline-primary btn-sm action-button w-100" data-action="goodbye">
+                            Goodbye
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-outline-primary btn-sm action-button w-100" data-action="help">
+                            I need help
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-outline-primary btn-sm action-button w-100" data-action="repeat">
+                            Please repeat
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Conversation Settings -->
+            <div class="conversation-settings">
+                <h5><i class="fas fa-cog"></i> Settings</h5>
+                
+                <div class="setting-item">
+                    <label for="conversationLanguage" class="form-label">Sign Language:</label>
+                    <select class="form-select" id="conversationLanguage">
+                        <option value="asl">American Sign Language (ASL)</option>
+                        <option value="bsl">British Sign Language (BSL)</option>
+                        <option value="auslan">Australian Sign Language (Auslan)</option>
+                    </select>
+                </div>
+                
+                <div class="setting-item">
+                    <label for="avatarStyle" class="form-label">Avatar Style:</label>
+                    <select class="form-select" id="avatarStyle">
+                        <option value="realistic">Realistic</option>
+                        <option value="cartoon">Cartoon</option>
+                        <option value="minimal">Minimal</option>
+                    </select>
+                </div>
+                
+                <div class="setting-item">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="autoTranslate" checked>
+                        <label class="form-check-label" for="autoTranslate">
+                            Auto-translate signs
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="setting-item">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="saveConversation" checked>
+                        <label class="form-check-label" for="saveConversation">
+                            Save conversation history
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="setting-item">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="slowMotionDetection" checked>
+                        <label class="form-check-label" for="slowMotionDetection">
+                            Slow motion detection
+                        </label>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Conversation History -->
+            <div class="conversation-history">
+                <h5><i class="fas fa-history"></i> Recent Conversations</h5>
+                <div id="conversationHistory">
+                    <p class="text-muted text-center">No recent conversations</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Conversation Controls -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-tools"></i> Conversation Controls</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <button class="btn btn-outline-primary w-100 mb-2" id="clearConversation">
+                                <i class="fas fa-eraser"></i> Clear Conversation
+                            </button>
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-outline-success w-100 mb-2" id="saveConversationBtn">
+                                <i class="fas fa-save"></i> Save Conversation
+                            </button>
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-outline-info w-100 mb-2" id="exportConversation">
+                                <i class="fas fa-download"></i> Export
+                            </button>
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-outline-warning w-100 mb-2" id="resetSettings">
+                                <i class="fas fa-redo"></i> Reset Settings
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let videoStream = null;
+let recognition = null;
+let isRecording = false;
+let socket = null;
+let conversationHistory = [];
+let currentConversation = [];
+
+// Initialize when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    initializeSocket();
+    initializeSpeechRecognition();
+    setupEventListeners();
+    loadConversationHistory();
+    updateCameraStatus('disconnected', 'Camera off');
+});
+
+function initializeSocket() {
+    socket = io();
+    
+    socket.on('connect', function() {
+        console.log('Connected to conversation server');
+    });
+    
+    socket.on('disconnect', function() {
+        console.log('Disconnected from conversation server');
+    });
+    
+    socket.on('recognition_result', function(data) {
+        handleSignRecognition(data.prediction, data.confidence);
+    });
+    
+    socket.on('error', function(data) {
+        console.error('Socket error:', data.message);
+    });
+}
+
+function initializeSpeechRecognition() {
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = 'en-US';
+        
+        recognition.onresult = function(event) {
+            const transcript = event.results[0][0].transcript;
+            document.getElementById('messageInput').value = transcript;
+            sendMessage();
+        };
+        
+        recognition.onerror = function(event) {
+            console.error('Speech recognition error:', event.error);
+            stopVoiceRecording();
+        };
+        
+        recognition.onend = function() {
+            stopVoiceRecording();
+        };
+    } else {
+        document.getElementById('voiceInput').disabled = true;
+        document.getElementById('voiceInput').textContent = 'Voice not supported';
+    }
+}
+
+function setupEventListeners() {
+    // Message sending
+    document.getElementById('sendMessage').addEventListener('click', sendMessage);
+    document.getElementById('messageInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            sendMessage();
+        }
+    });
+    
+    // Voice input
+    document.getElementById('voiceInput').addEventListener('click', toggleVoiceRecording);
+    
+    // Camera controls
+    document.getElementById('startCamera').addEventListener('click', startCamera);
+    document.getElementById('stopCamera').addEventListener('click', stopCamera);
+    document.getElementById('captureSign').addEventListener('click', captureSign);
+    
+    // Quick actions
+    document.querySelectorAll('.action-button').forEach(button => {
+        button.addEventListener('click', function() {
+            const action = this.getAttribute('data-action');
+            handleQuickAction(action);
+        });
+    });
+    
+    // Conversation controls
+    document.getElementById('clearConversation').addEventListener('click', clearConversation);
+    document.getElementById('saveConversationBtn').addEventListener('click', saveConversation);
+    document.getElementById('exportConversation').addEventListener('click', exportConversation);
+    document.getElementById('resetSettings').addEventListener('click', resetSettings);
+    
+    // Settings
+    document.getElementById('conversationLanguage').addEventListener('change', updateSettings);
+    document.getElementById('avatarStyle').addEventListener('change', updateSettings);
+    document.getElementById('autoTranslate').addEventListener('change', updateSettings);
+    document.getElementById('saveConversation').addEventListener('change', updateSettings);
+    document.getElementById('slowMotionDetection').addEventListener('change', updateSettings);
+}
+
+function sendMessage() {
+    const messageInput = document.getElementById('messageInput');
+    const message = messageInput.value.trim();
+    
+    if (!message) return;
+    
+    // Add user message to conversation
+    addMessageToConversation('user', message);
+    
+    // Clear input
+    messageInput.value = '';
+    
+    // Simulate avatar response
+    setTimeout(() => {
+        const response = generateAvatarResponse(message);
+        addMessageToConversation('avatar', response);
+    }, 1000);
+}
+
+function addMessageToConversation(sender, message) {
+    const conversationArea = document.getElementById('conversationArea');
+    const timestamp = new Date().toLocaleTimeString();
+    
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${sender}`;
+    messageDiv.innerHTML = `
+        <strong>${sender === 'user' ? 'You' : 'Avatar'}:</strong> ${message}
+        <div class="message-time">${timestamp}</div>
+    `;
+    
+    conversationArea.appendChild(messageDiv);
+    conversationArea.scrollTop = conversationArea.scrollHeight;
+    
+    // Add to current conversation
+    currentConversation.push({
+        sender: sender,
+        message: message,
+        timestamp: new Date().toISOString()
+    });
+}
+
+function handleSignRecognition(prediction, confidence) {
+    if (confidence > 70) { // Only process high-confidence predictions
+        addMessageToConversation('sign', `[Sign: ${prediction}]`);
+        
+        // Auto-translate if enabled
+        if (document.getElementById('autoTranslate').checked) {
+            setTimeout(() => {
+                const translation = translateSign(prediction);
+                addMessageToConversation('avatar', translation);
+            }, 500);
+        }
+    }
+}
+
+function translateSign(sign) {
+    // Simple sign translation mapping
+    const translations = {
+        'hello': 'Hello! Nice to meet you.',
+        'thank you': 'You\'re welcome!',
+        'goodbye': 'Goodbye! Have a great day!',
+        'help': 'I\'m here to help you. What do you need?',
+        'yes': 'Yes, I understand.',
+        'no': 'No, I don\'t understand.',
+        'please': 'Please, go ahead.',
+        'sorry': 'No problem, it\'s okay.'
+    };
+    
+    return translations[sign.toLowerCase()] || `I recognized the sign "${sign}".`;
+}
+
+function generateAvatarResponse(message) {
+    // Simple response generation based on keywords
+    const lowerMessage = message.toLowerCase();
+    
+    if (lowerMessage.includes('hello') || lowerMessage.includes('hi')) {
+        return 'Hello! How can I help you today?';
+    } else if (lowerMessage.includes('thank')) {
+        return 'You\'re very welcome!';
+    } else if (lowerMessage.includes('how are you')) {
+        return 'I\'m doing well, thank you for asking! How are you?';
+    } else if (lowerMessage.includes('help')) {
+        return 'I\'m here to help! You can sign to me or type your message.';
+    } else if (lowerMessage.includes('goodbye') || lowerMessage.includes('bye')) {
+        return 'Goodbye! It was nice talking with you!';
+    } else {
+        return 'I understand. Please continue with your message.';
+    }
+}
+
+function handleQuickAction(action) {
+    const actions = {
+        'hello': 'Hello! How are you today?',
+        'thank_you': 'Thank you very much!',
+        'how_are_you': 'How are you doing?',
+        'goodbye': 'Goodbye! Have a great day!',
+        'help': 'I need help, please.',
+        'repeat': 'Could you please repeat that?'
+    };
+    
+    const message = actions[action] || action;
+    document.getElementById('messageInput').value = message;
+    sendMessage();
+}
+
+async function startCamera() {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+            video: { 
+                width: 320, 
+                height: 240,
+                facingMode: 'user'
+            } 
+        });
+        
+        const video = document.getElementById('videoFeed');
+        video.srcObject = stream;
+        videoStream = stream;
+        
+        document.getElementById('startCamera').disabled = true;
+        document.getElementById('stopCamera').disabled = false;
+        document.getElementById('captureSign').disabled = false;
+        
+        updateCameraStatus('connected', 'Camera active');
+        
+        // Start recognition if socket is connected
+        if (socket && socket.connected) {
+            socket.emit('start_recognition');
+        }
+        
+    } catch (error) {
+        console.error('Error accessing camera:', error);
+        updateCameraStatus('disconnected', 'Camera access denied');
+    }
+}
+
+function stopCamera() {
+    if (videoStream) {
+        videoStream.getTracks().forEach(track => track.stop());
+        videoStream = null;
+    }
+    
+    const video = document.getElementById('videoFeed');
+    video.srcObject = null;
+    
+    document.getElementById('startCamera').disabled = false;
+    document.getElementById('stopCamera').disabled = true;
+    document.getElementById('captureSign').disabled = true;
+    
+    if (socket && socket.connected) {
+        socket.emit('stop_recognition');
+    }
+    
+    updateCameraStatus('disconnected', 'Camera stopped');
+}
+
+function captureSign() {
+    if (!videoStream) return;
+    
+    const video = document.getElementById('videoFeed');
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0);
+    
+    const imageData = canvas.toDataURL('image/jpeg', 0.8);
+    
+    // Send to server for processing
+    if (socket && socket.connected) {
+        socket.emit('process_frame', { image: imageData });
+        updateCameraStatus('processing', 'Processing sign...');
+    }
+}
+
+function updateCameraStatus(status, message) {
+    const statusIndicator = document.getElementById('cameraStatus');
+    const statusText = document.getElementById('cameraStatusText');
+    
+    statusIndicator.className = 'status-indicator status-' + status;
+    statusText.textContent = message;
+}
+
+function toggleVoiceRecording() {
+    if (!recognition) return;
+    
+    if (isRecording) {
+        stopVoiceRecording();
+    } else {
+        startVoiceRecording();
+    }
+}
+
+function startVoiceRecording() {
+    if (!recognition) return;
+    
+    try {
+        recognition.start();
+        isRecording = true;
+        const button = document.getElementById('voiceInput');
+        button.classList.add('btn-warning');
+        button.innerHTML = '<i class="fas fa-stop"></i> Stop';
+    } catch (error) {
+        console.error('Error starting voice recording:', error);
+    }
+}
+
+function stopVoiceRecording() {
+    if (recognition) {
+        recognition.stop();
+    }
+    
+    isRecording = false;
+    const button = document.getElementById('voiceInput');
+    button.classList.remove('btn-warning');
+    button.innerHTML = '<i class="fas fa-microphone"></i> Voice';
+}
+
+function clearConversation() {
+    if (confirm('Are you sure you want to clear the conversation?')) {
+        document.getElementById('conversationArea').innerHTML = `
+            <div class="message avatar">
+                <strong>Avatar:</strong> Hello! I'm ready to help you communicate. You can sign to me or type your message.
+                <div class="message-time">Just now</div>
+            </div>
+        `;
+        currentConversation = [];
+    }
+}
+
+function saveConversation() {
+    if (currentConversation.length === 0) {
+        alert('No conversation to save');
+        return;
+    }
+    
+    const conversationData = {
+        id: Date.now(),
+        timestamp: new Date().toISOString(),
+        messages: currentConversation,
+        language: document.getElementById('conversationLanguage').value
+    };
+    
+    // Save to localStorage
+    const savedConversations = JSON.parse(localStorage.getItem('savedConversations') || '[]');
+    savedConversations.unshift(conversationData);
+    
+    // Keep only last 10 conversations
+    if (savedConversations.length > 10) {
+        savedConversations.pop();
+    }
+    
+    localStorage.setItem('savedConversations', JSON.stringify(savedConversations));
+    loadConversationHistory();
+    alert('Conversation saved successfully!');
+}
+
+function exportConversation() {
+    if (currentConversation.length === 0) {
+        alert('No conversation to export');
+        return;
+    }
+    
+    const conversationText = currentConversation.map(msg => 
+        `[${msg.timestamp}] ${msg.sender}: ${msg.message}`
+    ).join('\n');
+    
+    const blob = new Blob([conversationText], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `conversation_${new Date().toISOString().split('T')[0]}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+function resetSettings() {
+    if (confirm('Are you sure you want to reset all settings?')) {
+        document.getElementById('conversationLanguage').value = 'asl';
+        document.getElementById('avatarStyle').value = 'realistic';
+        document.getElementById('autoTranslate').checked = true;
+        document.getElementById('saveConversation').checked = true;
+        document.getElementById('slowMotionDetection').checked = true;
+        alert('Settings reset successfully!');
+    }
+}
+
+function updateSettings() {
+    // Save settings to localStorage
+    const settings = {
+        language: document.getElementById('conversationLanguage').value,
+        avatarStyle: document.getElementById('avatarStyle').value,
+        autoTranslate: document.getElementById('autoTranslate').checked,
+        saveConversation: document.getElementById('saveConversation').checked,
+        slowMotionDetection: document.getElementById('slowMotionDetection').checked
+    };
+    
+    localStorage.setItem('conversationSettings', JSON.stringify(settings));
+}
+
+function loadConversationHistory() {
+    const savedConversations = JSON.parse(localStorage.getItem('savedConversations') || '[]');
+    const historyContainer = document.getElementById('conversationHistory');
+    
+    if (savedConversations.length === 0) {
+        historyContainer.innerHTML = '<p class="text-muted text-center">No recent conversations</p>';
+        return;
+    }
+    
+    historyContainer.innerHTML = savedConversations.map(conv => `
+        <div class="history-item" onclick="loadConversation(${conv.id})">
+            <strong>${new Date(conv.timestamp).toLocaleDateString()}</strong>
+            <br><small class="text-muted">${conv.messages.length} messages</small>
+        </div>
+    `).join('');
+}
+
+function loadConversation(conversationId) {
+    const savedConversations = JSON.parse(localStorage.getItem('savedConversations') || '[]');
+    const conversation = savedConversations.find(c => c.id === conversationId);
+    
+    if (conversation) {
+        // Clear current conversation
+        document.getElementById('conversationArea').innerHTML = '';
+        
+        // Load conversation messages
+        conversation.messages.forEach(msg => {
+            addMessageToConversation(msg.sender, msg.message);
+        });
+        
+        currentConversation = conversation.messages;
+        alert('Conversation loaded successfully!');
+    }
+}
+</script>
+{% endblock %}
